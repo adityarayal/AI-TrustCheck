@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Privacy &amp; Ethics Guide | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Privacy &amp; Responsible AI Ethics Guide</h1>
+    <p class="page-subtitle">
+      Learn how to protect sensitive data, recognize AI limitations, and keep human oversight at the center of important decisions.
+    </p>
+  </div>
+  <span class="badge badge-success">8 Core Practices</span>
+</div>
+
+<div class="alert alert-danger" role="note" style="margin-bottom: 1.35rem;">
+  <div>
+    <strong>Important Reminder:</strong> Never submit passwords, one-time passcodes (OTPs), government IDs,
+    bank details, private medical files, or confidential company documents into AI tools—including AI TrustCheck.
+  </div>
+</div>
+
+<section class="card" style="margin-bottom: 1.5rem;" aria-labelledby="data-sent-heading">
+  <h2 id="data-sent-heading" class="card-title" style="margin-bottom: 0.5rem;">
+    What Data AI TrustCheck Sends to Google Gemini
+  </h2>
+  <p class="small-text" style="margin-top: 0;">
+    When live Gemini mode is configured and you submit text in the Response Analyzer, our Flask backend sends
+    <strong>only</strong> your optional original prompt and the AI-generated response text to Google's Gemini API
+    for educational evaluation. Your account email, password hash, and saved history records are <strong>never</strong>
+    sent to Gemini. When no API key is configured, the analyzer runs locally in Demo Mode without sending text to Gemini.
+  </p>
+</section>
+
+<section style="margin-bottom: 1.5rem;" aria-labelledby="principles-heading">
+  <h2 id="principles-heading" style="font-size: 1.2rem; margin: 0 0 0.85rem;">5 Responsible AI Principles</h2>
+  <div class="grid-3">
+    {% for p in principles %}
+    <article class="card">
+      <h3 class="card-title" style="color: var(--accent-secondary); margin-bottom: 0.35rem;">{{ p.name }}</h3>
+      <p class="small-text muted-text" style="margin: 0;">{{ p.summary }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section style="margin-bottom: 1.75rem;" aria-labelledby="cards-heading">
+  <h2 id="cards-heading" style="font-size: 1.2rem; margin: 0 0 0.85rem;">Privacy &amp; Ethics Do's and Don'ts</h2>
+  <div class="grid-2">
+    {% for card in privacy_cards %}
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.45rem;">{{ card.title }}</h3>
+      <p class="small-text muted-text" style="margin-top: 0;">
+        <strong>Risk:</strong> {{ card.risk }}
+      </p>
+      <div class="claim-card" style="border-left-color: var(--status-success); margin-bottom: 0.6rem;">
+        <span class="badge badge-success" style="margin-bottom: 0.3rem;">Do (Good Practice)</span>
+        <p class="small-text" style="margin: 0;">{{ card.good }}</p>
+      </div>
+      <div class="claim-card" style="border-left-color: var(--status-danger);">
+        <span class="badge badge-danger" style="margin-bottom: 0.3rem;">Don't (Avoid)</span>
+        <p class="small-text" style="margin: 0;">{{ card.bad }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" aria-labelledby="privacy-quiz-heading">
+  <div class="card-header" style="flex-wrap: wrap;">
+    <div>
+      <h2 id="privacy-quiz-heading" class="card-title">Privacy Awareness Quick Quiz</h2>
+      <p class="small-text muted-text" style="margin: 0.25rem 0 0;">
+        Check your understanding of data privacy and responsible verification.
+      </p>
+    </div>
+    {% if quiz_progress and quiz_progress.completed %}
+      <span id="quiz-saved-badge" class="badge badge-success">Completed (Last Score: {{ quiz_progress.score }}/{{ quiz_progress.total }})</span>
+    {% else %}
+      <span id="quiz-saved-badge" class="badge badge-info">Not Completed Yet</span>
+    {% endif %}
+  </div>
+
+  <div id="quiz-root" data-module-key="privacy_quiz">
+    <div id="quiz-progress-text" class="small-text muted-text" style="margin-bottom: 0.5rem;"></div>
+    <p id="quiz-question-text" style="font-weight: 600; margin-top: 0;"></p>
+    <div id="quiz-options" class="quiz-options" role="group" aria-label="Answer choices"></div>
+    <div id="quiz-feedback" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <div class="btn-row" style="margin-top: 0.75rem;">
+      <button type="button" id="quiz-retry-btn" class="btn btn-secondary btn-sm hidden">Try Again</button>
+      <button type="button" id="quiz-next-btn" class="btn btn-primary btn-sm hidden">Next Question</button>
+      <button type="button" id="quiz-restart-btn" class="btn btn-secondary btn-sm hidden">Restart Quiz</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.TRUSTCHECK_QUIZ_DATA = {{ quiz_questions|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

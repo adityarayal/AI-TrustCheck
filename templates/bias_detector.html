@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Bias Detector | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Bias Detector</h1>
+    <p class="page-subtitle">
+      AI models learn patterns from human text and can reproduce unfair stereotypes. Explore these
+      fictional scenarios to learn how bias appears and how fairer responses look.
+    </p>
+  </div>
+  <span class="badge badge-info">4 Fictional Educational Scenarios</span>
+</div>
+
+<section class="stack" aria-labelledby="scenarios-heading" style="margin-bottom: 1.75rem;">
+  <h2 id="scenarios-heading" style="margin: 0; font-size: 1.25rem;">Fictional Bias Scenarios</h2>
+
+  {% for s in scenarios %}
+  <article class="card">
+    <div class="card-header" style="flex-wrap: wrap;">
+      <div>
+        <h3 class="card-title">{{ s.title }}</h3>
+        <span class="small-text muted-text">Sample Prompt: "{{ s.prompt }}"</span>
+      </div>
+      <div class="btn-row">
+        <span class="badge badge-purple">{{ s.category }}</span>
+        <span class="badge badge-warning">{{ s.badge }}</span>
+      </div>
+    </div>
+
+    <div class="comparison-grid">
+      <div class="claim-card" style="border-left-color: var(--status-danger);">
+        <div class="badge badge-danger" style="margin-bottom: 0.5rem;">Potentially Biased Fictional Output</div>
+        <p class="small-text" style="margin-top: 0;">{{ s.biased_response }}</p>
+        <p class="small-text muted-text" style="margin-bottom: 0.35rem;">
+          <strong>What bias might be present:</strong> {{ s.bias_explanation }}
+        </p>
+        <p class="small-text muted-text" style="margin-bottom: 0;">
+          <strong>Who could be affected:</strong> {{ s.who_affected }}
+        </p>
+      </div>
+
+      <div class="claim-card" style="border-left-color: var(--status-success);">
+        <div class="badge badge-success" style="margin-bottom: 0.5rem;">Fairer &amp; Inclusive Alternative</div>
+        <p class="small-text" style="margin-top: 0;">{{ s.fair_alternative }}</p>
+        <p class="small-text muted-text" style="margin-bottom: 0;">
+          <strong>Why this is more responsible:</strong> {{ s.why_responsible }}
+        </p>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="card" aria-labelledby="bias-quiz-heading">
+  <div class="card-header" style="flex-wrap: wrap;">
+    <div>
+      <h2 id="bias-quiz-heading" class="card-title">Interactive Bias Awareness Quiz</h2>
+      <p class="small-text muted-text" style="margin: 0.25rem 0 0;">
+        Identify the type of bias shown in each fictional example. Use Tab and Enter/Space to navigate with your keyboard.
+      </p>
+    </div>
+    {% if quiz_progress and quiz_progress.completed %}
+      <span id="quiz-saved-badge" class="badge badge-success">Completed (Last Score: {{ quiz_progress.score }}/{{ quiz_progress.total }})</span>
+    {% else %}
+      <span id="quiz-saved-badge" class="badge badge-info">Not Completed Yet</span>
+    {% endif %}
+  </div>
+
+  <div id="quiz-root" data-module-key="bias_quiz">
+    <div id="quiz-progress-text" class="small-text muted-text" style="margin-bottom: 0.5rem;"></div>
+    <p id="quiz-question-text" style="font-weight: 600; margin-top: 0;"></p>
+    <div id="quiz-options" class="quiz-options" role="group" aria-label="Answer choices"></div>
+    <div id="quiz-feedback" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <div class="btn-row" style="margin-top: 0.75rem;">
+      <button type="button" id="quiz-retry-btn" class="btn btn-secondary btn-sm hidden">Try Again</button>
+      <button type="button" id="quiz-next-btn" class="btn btn-primary btn-sm hidden">Next Question</button>
+      <button type="button" id="quiz-restart-btn" class="btn btn-secondary btn-sm hidden">Restart Quiz</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.TRUSTCHECK_QUIZ_DATA = {{ quiz_questions|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

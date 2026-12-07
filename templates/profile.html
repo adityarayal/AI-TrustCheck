@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Settings | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Profile &amp; Settings</h1>
+    <p class="page-subtitle">
+      Manage your display name, update your password, or permanently delete your account and saved data.
+    </p>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+  <section class="card" aria-labelledby="profile-name-heading">
+    <h2 id="profile-name-heading" class="card-title" style="margin-bottom: 0.75rem;">Account Details</h2>
+    <form method="POST" action="{{ url_for('profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_name">
+
+      <div class="form-group">
+        <label for="profile-email">Email Address</label>
+        <input
+          id="profile-email"
+          type="email"
+          class="form-control"
+          value="{{ current_user.email }}"
+          disabled
+        >
+        <span class="form-hint">Registered account email</span>
+      </div>
+
+      <div class="form-group">
+        <label for="profile-name">Full Name</label>
+        <input
+          id="profile-name"
+          name="name"
+          type="text"
+          class="form-control"
+          value="{{ current_user.name }}"
+          minlength="2"
+          maxlength="120"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save Name</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="profile-password-heading">
+    <h2 id="profile-password-heading" class="card-title" style="margin-bottom: 0.75rem;">Change Password</h2>
+    <form method="POST" action="{{ url_for('profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_password">
+
+      <div class="form-group">
+        <label for="current-password">Current Password</label>
+        <input
+          id="current-password"
+          name="current_password"
+          type="password"
+          class="form-control"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="new-password">New Password</label>
+        <input
+          id="new-password"
+          name="new_password"
+          type="password"
+          class="form-control"
+          minlength="8"
+          maxlength="128"
+          autocomplete="new-password"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="confirm-new-password">Confirm New Password</label>
+        <input
+          id="confirm-new-password"
+          name="confirm_new_password"
+          type="password"
+          class="form-control"
+          minlength="8"
+          maxlength="128"
+          autocomplete="new-password"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-secondary">Update Password</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="border-color: rgba(248, 113, 113, 0.45);" aria-labelledby="delete-account-heading">
+  <h2 id="delete-account-heading" class="card-title" style="color: var(--status-danger); margin-bottom: 0.4rem;">
+    Delete Account &amp; Personal Data
+  </h2>
+  <p class="small-text muted-text" style="margin-top: 0;">
+    This permanently deletes your user profile, all saved analysis history, verification checklist progress, and learning progress. This action cannot be undone.
+  </p>
+
+  <form method="POST" action="{{ url_for('delete_account') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group" style="max-width: 380px;">
+      <label for="delete-password">Confirm Current Password</label>
+      <input
+        id="delete-password"
+        name="password"
+        type="password"
+        class="form-control"
+        autocomplete="current-password"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500;">
+        <input type="checkbox" name="confirm_account_delete" value="yes" required>
+        <span>I understand that my account and all saved records will be permanently deleted.</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-danger">Permanently Delete Account</button>
+  </form>
+</section>
+{% endblock %}

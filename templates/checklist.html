@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}AI Verification Checklist | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>AI Verification Checklist</h1>
+    <p class="page-subtitle">
+      Use this interactive checklist before relying on any AI-generated response. Your progress is saved privately to your account.
+    </p>
+  </div>
+  <button type="button" id="reset-checklist-btn" class="btn btn-danger btn-sm">Reset Checklist</button>
+</div>
+
+<section class="card" style="margin-bottom: 1.25rem;" aria-labelledby="progress-heading">
+  <div class="card-header">
+    <h2 id="progress-heading" class="card-title">Verification Progress</h2>
+    <span id="checklist-percent-badge" class="badge badge-purple">
+      <span id="checklist-count-label">{{ completed_items|length }}/{{ items|length }}</span>
+      (<span id="checklist-percent-label">{{ progress_pct }}</span>%)
+    </span>
+  </div>
+
+  <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_pct }}" id="checklist-progress-bar">
+    <div id="checklist-progress-fill" class="progress-fill" style="width: {{ progress_pct }}%;"></div>
+  </div>
+
+  <div id="checklist-complete-banner" class="alert alert-success {% if completed_items|length != items|length %}hidden{% endif %}" style="margin-top: 1rem; margin-bottom: 0;" role="status">
+    <div>
+      <strong>Checklist Complete!</strong> You have reviewed all {{ items|length }} responsible verification checks.
+      Remember: final accountability always rests on human judgment.
+    </div>
+  </div>
+
+  <div id="checklist-save-status" class="small-text muted-text" style="margin-top: 0.65rem;" aria-live="polite">
+    Changes save automatically to your account.
+  </div>
+</section>
+
+<section class="stack" aria-label="Verification checks" id="checklist-items-container">
+  {% for item in items %}
+  <label class="checklist-item" for="check-{{ item.id }}">
+    <input
+      id="check-{{ item.id }}"
+      type="checkbox"
+      class="checklist-checkbox"
+      value="{{ item.id }}"
+      {% if item.id in completed_items %}checked{% endif %}
+    >
+    <div>
+      <div style="font-weight: 600;">{{ loop.index }}. {{ item.title }}</div>
+      <div class="small-text muted-text">{{ item.description }}</div>
+    </div>
+  </label>
+  {% endfor %}
+</section>
+
+<div class="alert alert-info" style="margin-top: 1.35rem;" role="note">
+  <div>
+    <strong>Final Reminder:</strong> Even after passing automated checks, human verification against reliable primary sources is essential for high-impact decisions.
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/checklist.js') }}"></script>
+{% endblock %}

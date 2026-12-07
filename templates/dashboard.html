@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ current_user.name }}</h1>
+    <p class="page-subtitle">
+      AI tools generate fluent text, not guaranteed facts. Use AI TrustCheck to spot potential
+      hallucinations, bias, and privacy risks before relying on AI output.
+    </p>
+  </div>
+  {% if has_endpoint('analyzer') %}
+  <a href="{{ url_for('analyzer') }}" class="btn btn-primary">Analyze an AI Response</a>
+  {% endif %}
+</div>
+
+<section class="grid-4" aria-label="Activity summary" style="margin-bottom: 1.35rem;">
+  <article class="card stat-card">
+    <span class="stat-label">Responses Analyzed</span>
+    <span class="stat-value">{{ total_analyses }}</span>
+    <span class="small-text muted-text">Saved to your private history</span>
+  </article>
+
+  <article class="card stat-card">
+    <span class="stat-label">Potential Issues Flagged</span>
+    <span class="stat-value">{{ total_issues }}</span>
+    <span class="small-text muted-text">Claims marked for human review</span>
+  </article>
+
+  <article class="card stat-card">
+    <span class="stat-label">Verification Checklist</span>
+    <span class="stat-value">{{ checklist_pct }}%</span>
+    <span class="small-text muted-text">{{ checklist_done }} of {{ checklist_total }} checks completed</span>
+  </article>
+
+  <article class="card stat-card">
+    <span class="stat-label">Learning Progress</span>
+    <span class="stat-value">{{ learning_pct }}%</span>
+    <span class="small-text muted-text">{{ learning_done }} of {{ learning_total }} modules completed</span>
+  </article>
+</section>
+
+<section class="alert alert-info" aria-label="Responsible AI tip of the day" style="margin-bottom: 1.35rem;">
+  <div>
+    <strong>Responsible AI Tip of the Day:</strong> {{ daily_tip }}
+  </div>
+</section>
+
+<section style="margin-bottom: 1.5rem;" aria-labelledby="quick-access-heading">
+  <h2 id="quick-access-heading" style="font-size: 1.2rem; margin: 0 0 0.85rem;">Quick Access</h2>
+  <div class="grid-2">
+    {% if has_endpoint('analyzer') %}
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">AI Response Analyzer</h3>
+        <span class="badge badge-purple">Core Tool</span>
+      </div>
+      <p class="muted-text small-text">
+        Paste any AI-generated text to break down individual factual claims, surface missing context, and get verification steps.
+      </p>
+      <a href="{{ url_for('analyzer') }}" class="btn btn-secondary btn-sm">Open Analyzer</a>
+    </article>
+    {% endif %}
+
+    {% if has_endpoint('bias_detector') %}
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Bias Detector</h3>
+        <span class="badge badge-info">Interactive Quiz</span>
+      </div>
+      <p class="muted-text small-text">
+        Explore fictional scenarios covering gender, cultural, age, and socioeconomic bias and test your awareness.
+      </p>
+      <a href="{{ url_for('bias_detector') }}" class="btn btn-secondary btn-sm">Explore Scenarios</a>
+    </article>
+    {% endif %}
+
+    {% if has_endpoint('privacy_guide') %}
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Privacy &amp; Ethics Guide</h3>
+        <span class="badge badge-success">Best Practices</span>
+      </div>
+      <p class="muted-text small-text">
+        Learn what never to paste into AI tools, understand fairness and accountability principles, and take the privacy quiz.
+      </p>
+      <a href="{{ url_for('privacy_guide') }}" class="btn btn-secondary btn-sm">Read Guide</a>
+    </article>
+    {% endif %}
+
+    {% if has_endpoint('checklist') %}
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title">Verification Checklist</h3>
+        <span class="badge badge-warning">{{ checklist_done }}/{{ checklist_total }} Done</span>
+      </div>
+      <p class="muted-text small-text">
+        Walk through an 8-point human verification checklist before using AI output for work, study, or decisions.
+      </p>
+      <a href="{{ url_for('checklist') }}" class="btn btn-secondary btn-sm">Open Checklist</a>
+    </article>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card" aria-labelledby="recent-history-heading">
+  <div class="card-header">
+    <h2 id="recent-history-heading" class="card-title">Recent Analysis History</h2>
+    {% if has_endpoint('history') %}
+      <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View All</a>
+    {% endif %}
+  </div>
+
+  {% if recent_analyses %}
+    <div class="stack">
+      {% for item in recent_analyses %}
+      <div class="history-item">
+        <div style="flex: 1; min-width: 220px;">
+          <div class="btn-row" style="margin-bottom: 0.35rem;">
+            <span class="badge {% if item.overall_assessment == 'No obvious issues detected' %}badge-success{% elif item.overall_assessment == 'Some claims require verification' %}badge-warning{% else %}badge-danger{% endif %}">
+              {{ item.overall_assessment }}
+            </span>
+            <span class="badge badge-info">{{ item.analysis_mode|capitalize }} Mode</span>
+            <span class="small-text muted-text">
+              {{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+            </span>
+          </div>
+          <p style="margin: 0;" class="small-text">{{ item.preview }}</p>
+        </div>
+        {% if has_endpoint('analysis_detail') %}
+          <a href="{{ url_for('analysis_detail', analysis_id=item.id) }}" class="btn btn-secondary btn-sm">Open Details</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p style="margin-top: 0; font-weight: 600;">No analyses yet</p>
+      <p class="muted-text small-text">
+        You haven't analyzed an AI response yet. Try the Response Analyzer with our built-in fictional sample or your own text.
+      </p>
+      {% if has_endpoint('analyzer') %}
+        <a href="{{ url_for('analyzer') }}" class="btn btn-primary btn-sm">Start Your First Analysis</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

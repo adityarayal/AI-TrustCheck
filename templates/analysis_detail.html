@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Analysis Report #{{ record.id }} | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Analysis Report #{{ record.id }}</h1>
+    <div class="btn-row" style="margin-top: 0.35rem;">
+      <span class="badge {% if record.overall_assessment == 'No obvious issues detected' %}badge-success{% elif record.overall_assessment == 'Some claims require verification' %}badge-warning{% else %}badge-danger{% endif %}">
+        {{ record.overall_assessment }}
+      </span>
+      <span class="badge {% if record.analysis_mode == 'live' %}badge-info{% else %}badge-warning{% endif %}">
+        {{ 'Live Gemini Analysis' if record.analysis_mode == 'live' else 'Demo Mode (Sample Heuristic)' }}
+      </span>
+      <span class="badge badge-purple">{{ record.issues_count }} flagged item(s)</span>
+      <span class="small-text muted-text">{{ record.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Back to History</a>
+    {% if has_endpoint('export_analysis_pdf') %}
+      <a href="{{ url_for('export_analysis_pdf', analysis_id=record.id) }}" class="btn btn-secondary btn-sm">Export PDF</a>
+    {% endif %}
+    <form method="POST" action="{{ url_for('delete_analysis', analysis_id=record.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="stack">
+  <div class="alert alert-warning" role="note">
+    <div>
+      <strong>Verification Reminder:</strong>
+      {{ analysis.get('general_warning', 'This report is AI-generated or heuristic-based and cannot prove truth. Verify important claims independently.') }}
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom: 0.5rem;">Summary</h2>
+    <p style="margin: 0;">{{ analysis.get('summary', 'No summary available.') }}</p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom: 0.75rem;">Submitted Text</h2>
+    {% if record.original_prompt %}
+      <p class="small-text muted-text" style="margin-top: 0;">
+        <strong>Original Prompt:</strong> {{ record.original_prompt }}
+      </p>
+    {% endif %}
+    <div class="claim-card">
+      <div class="small-text muted-text" style="margin-bottom: 0.35rem;">Submitted AI Response</div>
+      <div class="small-text" style="white-space: pre-wrap;">{{ record.ai_response }}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom: 0.75rem;">Claim-by-Claim Findings</h2>
+    {% set issues = analysis.get('potential_issues', []) %}
+    {% if issues %}
+      <div class="stack">
+        {% for issue in issues %}
+        <article class="claim-card">
+          <div class="btn-row" style="margin-bottom: 0.45rem;">
+            <span class="badge badge-purple">{{ issue.get('issue_type', 'Needs Verification') }}</span>
+            <span class="badge badge-warning">{{ issue.get('uncertainty', 'Unverified') }}</span>
+          </div>
+          <p class="claim-quote">"{{ issue.get('claim', '') }}"</p>
+          <p class="small-text" style="margin: 0 0 0.45rem;">{{ issue.get('explanation', '') }}</p>
+          <p class="small-text muted-text" style="margin: 0;">
+            <strong>How to verify:</strong> {{ issue.get('verification_method', '') }}
+          </p>
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted-text small-text" style="margin: 0;">No individual claim warnings were recorded.</p>
+    {% endif %}
+  </section>
+
+  <div class="grid-2">
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Unsupported Claims</h3>
+      {% set unsupported = analysis.get('unsupported_claims', []) %}
+      {% if unsupported %}
+        <ul class="small-text" style="padding-left: 1.2rem; margin: 0;">
+          {% for item in unsupported %}<li style="margin-bottom: 0.4rem;">{{ item }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-text muted-text" style="margin: 0;">None separately listed.</p>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Statements to Verify</h3>
+      {% set to_verify = analysis.get('statements_to_verify', []) %}
+      {% if to_verify %}
+        <ul class="small-text" style="padding-left: 1.2rem; margin: 0;">
+          {% for item in to_verify %}<li style="margin-bottom: 0.4rem;">{{ item }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-text muted-text" style="margin: 0;">None separately listed.</p>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Missing Context</h3>
+      {% set missing = analysis.get('missing_context', []) %}
+      {% if missing %}
+        <ul class="small-text" style="padding-left: 1.2rem; margin: 0;">
+          {% for item in missing %}<li style="margin-bottom: 0.4rem;">{{ item }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-text muted-text" style="margin: 0;">None separately listed.</p>
+      {% endif %}
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Suggested Verification Steps</h3>
+      {% set steps = analysis.get('suggested_verification_steps', []) %}
+      {% if steps %}
+        <ul class="small-text" style="padding-left: 1.2rem; margin: 0;">
+          {% for item in steps %}<li style="margin-bottom: 0.4rem;">{{ item }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="small-text muted-text" style="margin: 0;">Cross-check key facts with independent primary sources.</p>
+      {% endif %}
+    </article>
+  </div>
+</div>
+{% endblock %}

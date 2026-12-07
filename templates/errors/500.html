@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Server Error | AI TrustCheck{% endblock %}
+
+{% block content %}
+<section class="error-page" aria-labelledby="error-500-title">
+  <div class="card error-card">
+    <div class="error-code" aria-hidden="true">500</div>
+    <h1 id="error-500-title">Something Went Wrong</h1>
+    <p class="muted-text">
+      An unexpected error occurred while processing your request. Please try again in a moment.
+    </p>
+    <div class="btn-row">
+      {% if current_user %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-primary">Go to Login</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

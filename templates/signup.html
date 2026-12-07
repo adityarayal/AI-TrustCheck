@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Create Account | AI TrustCheck{% endblock %}
+
+{% block auth_content %}
+<div class="auth-header">
+  <div class="brand-mark" aria-hidden="true">TC</div>
+  <h1>AI TrustCheck</h1>
+  <p class="page-subtitle">Think Before You Trust AI.</p>
+</div>
+
+<section class="card" aria-labelledby="signup-heading">
+  <h2 id="signup-heading" class="card-title" style="margin-bottom: 0.4rem;">Create your account</h2>
+  <p class="muted-text small-text" style="margin-top: 0; margin-bottom: 1.2rem;">
+    Your analysis history and checklist progress are kept private to your account.
+  </p>
+
+  <form id="signup-form" method="POST" action="{{ url_for('signup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="name">Full Name</label>
+      <input
+        id="name"
+        name="name"
+        type="text"
+        class="form-control"
+        value="{{ name or '' }}"
+        placeholder="Avery Sharma"
+        minlength="2"
+        maxlength="120"
+        autocomplete="name"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        class="form-control"
+        value="{{ email or '' }}"
+        placeholder="you@example.com"
+        maxlength="255"
+        autocomplete="email"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        class="form-control"
+        placeholder="At least 8 characters"
+        minlength="8"
+        maxlength="128"
+        autocomplete="new-password"
+        required
+      >
+      <span class="form-hint">Use at least 8 characters. Passwords are securely hashed and never stored in plain text.</span>
+    </div>
+
+    <div class="form-group">
+      <label for="confirm_password">Confirm Password</label>
+      <input
+        id="confirm_password"
+        name="confirm_password"
+        type="password"
+        class="form-control"
+        placeholder="Re-enter your password"
+        minlength="8"
+        maxlength="128"
+        autocomplete="new-password"
+        required
+      >
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+  </form>
+
+  <p class="small-text muted-text" style="margin-top: 1.15rem; margin-bottom: 0; text-align: center;">
+    Already have an account?
+    <a href="{{ url_for('login') }}">Sign in</a>
+  </p>
+</section>
+{% endblock %}

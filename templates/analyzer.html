@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}AI Response Analyzer | AI TrustCheck{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>AI Response Analyzer</h1>
+    <p class="page-subtitle">
+      Paste an AI-generated answer below to surface potential hallucinations, unsupported claims,
+      overconfident phrasing, and verification steps.
+    </p>
+  </div>
+  {% if gemini_configured %}
+    <span class="badge badge-success">Live Gemini Configured ({{ gemini_model }})</span>
+  {% else %}
+    <span class="badge badge-warning">Demo Mode Active (No API Key Set)</span>
+  {% endif %}
+</div>
+
+{% if not gemini_configured %}
+<div class="alert alert-warning" role="status">
+  <div>
+    <strong>Demo Mode Active:</strong> <code>GEMINI_API_KEY</code> is not configured in <code>.env</code>.
+    Analyses will run locally using clearly labeled sample heuristics rather than the live Google Gemini API.
+  </div>
+</div>
+{% endif %}
+
+<div class="alert alert-info" role="note">
+  <div>
+    <strong>Privacy &amp; Data Notice:</strong>
+    {% if gemini_configured %}
+      Submitted text is sent from our backend to Google's Gemini API for evaluation and saved to your private history.
+    {% else %}
+      When live Gemini mode is enabled, submitted text is sent to Google's Gemini API.
+    {% endif %}
+    Never paste passwords, OTPs, personal IDs, financial accounts, or confidential documents.
+  </div>
+</div>
+
+<section class="card" aria-labelledby="analyzer-form-heading" style="margin-bottom: 1.5rem;">
+  <div class="card-header">
+    <h2 id="analyzer-form-heading" class="card-title">Submit AI-Generated Text</h2>
+    <button type="button" id="load-sample-btn" class="btn btn-secondary btn-sm">
+      Example Input (Fictional Sample)
+    </button>
+  </div>
+
+  <form id="analyzer-form" novalidate>
+    <div class="form-group">
+      <label for="original-prompt">Original Question or Prompt <span class="muted-text">(Optional)</span></label>
+      <input
+        id="original-prompt"
+        name="original_prompt"
+        type="text"
+        class="form-control"
+        maxlength="{{ max_prompt_chars }}"
+        placeholder="e.g., Give me a quick overview of urban vertical farming..."
+      >
+      <span class="form-hint">
+        <span>Helps evaluate whether the AI answered in context.</span>
+        <span id="prompt-char-count">0 / {{ max_prompt_chars }}</span>
+      </span>
+    </div>
+
+    <div class="form-group">
+      <label for="ai-response">AI-Generated Response <span class="muted-text">(Required)</span></label>
+      <textarea
+        id="ai-response"
+        name="ai_response"
+        class="form-control"
+        maxlength="{{ max_response_chars }}"
+        placeholder="Paste the AI-generated response you want to inspect (20 to {{ max_response_chars }} characters)..."
+        required
+      ></textarea>
+      <span class="form-hint">
+        <span>Minimum {{ min_response_chars }} characters, maximum {{ max_response_chars }} characters.</span>
+        <span id="response-char-count">0 / {{ max_response_chars }}</span>
+      </span>
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" id="analyze-submit-btn" class="btn btn-primary">
+        Analyze Response
+      </button>
+      <button type="button" id="clear-analyzer-btn" class="btn btn-secondary">
+        Clear
+      </button>
+    </div>
+  </form>
+
+  <div id="analyzer-loading" class="loading-box hidden" style="margin-top: 1rem;" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Evaluating claims and preparing verification guidance...</span>
+  </div>
+
+  <div id="analyzer-error" class="alert alert-danger hidden" style="margin-top: 1rem;" role="alert"></div>
+</section>
+
+<section id="analyzer-results" class="stack hidden" aria-live="polite" aria-labelledby="results-heading">
+  <div class="card">
+    <div class="card-header" style="flex-wrap: wrap;">
+      <div>
+        <h2 id="results-heading" class="card-title" style="margin-bottom: 0.35rem;">Evaluation Results</h2>
+        <div class="btn-row">
+          <span id="result-assessment-badge" class="badge badge-warning"></span>
+          <span id="result-mode-badge" class="badge badge-info"></span>
+          <span id="result-heuristic-badge" class="badge badge-purple"></span>
+        </div>
+      </div>
+      <a id="result-detail-link" href="#" class="btn btn-secondary btn-sm hidden">Open Saved Report</a>
+    </div>
+
+    <p id="result-summary" style="margin-top: 0.5rem;"></p>
+
+    <p class="small-text muted-text" style="margin-bottom: 0;">
+      <strong>Attention Indicator Note:</strong> The count of flagged items is a qualitative heuristic showing how many
+      claims warrant human checking. It is <em>not</em> a truth score and does not prove accuracy.
+    </p>
+  </div>
+
+  <div id="result-warning-banner" class="alert alert-warning" role="note"></div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom: 0.75rem;">Claim-by-Claim Findings</h3>
+    <div id="result-claims-list" class="stack"></div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Unsupported Claims</h3>
+      <ul id="result-unsupported-list" class="small-text" style="padding-left: 1.2rem; margin: 0;"></ul>
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Statements Requiring Verification</h3>
+      <ul id="result-verify-list" class="small-text" style="padding-left: 1.2rem; margin: 0;"></ul>
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Missing Context or Framing</h3>
+      <ul id="result-context-list" class="small-text" style="padding-left: 1.2rem; margin: 0;"></ul>
+    </article>
+
+    <article class="card">
+      <h3 class="card-title" style="margin-bottom: 0.65rem;">Suggested Verification Steps</h3>
+      <ul id="result-steps-list" class="small-text" style="padding-left: 1.2rem; margin: 0;"></ul>
+    </article>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom: 0.5rem;">Before &amp; After Review View</h3>
+    <p class="small-text muted-text" style="margin-top: 0;">
+      Original submitted response alongside highlighted claims that need human checking (claims are never automatically rewritten as facts).
+    </p>
+    <div class="comparison-grid">
+      <div class="claim-card">
+        <div class="small-text muted-text" style="margin-bottom: 0.4rem;">Original Submitted Response</div>
+        <div id="compare-original" class="small-text" style="white-space: pre-wrap;"></div>
+      </div>
+      <div class="claim-card">
+        <div class="small-text muted-text" style="margin-bottom: 0.4rem;">Highlighted Statements for Review</div>
+        <div id="compare-highlighted" class="small-text" style="white-space: pre-wrap;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.ANALYZER_CONFIG = {
+    samplePrompt: {{ sample_prompt|tojson }},
+    sampleResponse: {{ sample_response|tojson }},
+    minChars: {{ min_response_chars }},
+    maxChars: {{ max_response_chars }},
+    maxPromptChars: {{ max_prompt_chars }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/analyzer.js') }}"></script>
+{% endblock %}

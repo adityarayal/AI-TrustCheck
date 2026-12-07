@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found | AI TrustCheck{% endblock %}
+
+{% block content %}
+<section class="error-page" aria-labelledby="error-404-title">
+  <div class="card error-card">
+    <div class="error-code" aria-hidden="true">404</div>
+    <h1 id="error-404-title">Page Not Found</h1>
+    <p class="muted-text">
+      The page you requested does not exist or may have been moved.
+    </p>
+    <div class="btn-row">
+      {% if current_user %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-primary">Go to Login</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

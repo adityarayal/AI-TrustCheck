@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}AI TrustCheck – Think Before You Trust AI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  {% if current_user %}
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Primary navigation">
+      <div>
+        <div class="brand-box">
+          <div class="brand-mark" aria-hidden="true">TC</div>
+          <div>
+            <p class="brand-title">AI TrustCheck</p>
+            <p class="brand-tagline">Think Before You Trust AI.</p>
+          </div>
+        </div>
+
+        <nav aria-label="Main menu">
+          <ul class="nav-list">
+            <li>
+              <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#9635;</span>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            {% if has_endpoint('analyzer') %}
+            <li>
+              <a href="{{ url_for('analyzer') }}" class="nav-link {% if request.endpoint == 'analyzer' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#128269;</span>
+                <span>Response Analyzer</span>
+              </a>
+            </li>
+            {% endif %}
+            {% if has_endpoint('bias_detector') %}
+            <li>
+              <a href="{{ url_for('bias_detector') }}" class="nav-link {% if request.endpoint == 'bias_detector' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#9878;</span>
+                <span>Bias Detector</span>
+              </a>
+            </li>
+            {% endif %}
+            {% if has_endpoint('privacy_guide') %}
+            <li>
+              <a href="{{ url_for('privacy_guide') }}" class="nav-link {% if request.endpoint == 'privacy_guide' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#128274;</span>
+                <span>Privacy &amp; Ethics</span>
+              </a>
+            </li>
+            {% endif %}
+            {% if has_endpoint('checklist') %}
+            <li>
+              <a href="{{ url_for('checklist') }}" class="nav-link {% if request.endpoint == 'checklist' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#9745;</span>
+                <span>Verification Checklist</span>
+              </a>
+            </li>
+            {% endif %}
+            {% if has_endpoint('history') %}
+            <li>
+              <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint in ['history', 'analysis_detail'] %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#128220;</span>
+                <span>Analysis History</span>
+              </a>
+            </li>
+            {% endif %}
+            {% if has_endpoint('profile') %}
+            <li>
+              <a href="{{ url_for('profile') }}" class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}">
+                <span class="nav-icon" aria-hidden="true">&#9881;</span>
+                <span>Profile &amp; Settings</span>
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" aria-hidden="true">{{ current_user.name[:1]|upper }}</div>
+          <div class="user-meta">
+            <div class="user-name">{{ current_user.name }}</div>
+            <div class="user-email">{{ current_user.email }}</div>
+          </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-block btn-sm">
+            Logout
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="mobile-topbar">
+        <button
+          id="mobile-menu-toggle"
+          type="button"
+          class="icon-btn"
+          aria-controls="app-sidebar"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+        >
+          &#9776; Menu
+        </button>
+        <strong>AI TrustCheck</strong>
+        <span class="badge badge-purple">{{ current_user.name.split()[0] }}</span>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}" role="alert">
+                  <span>{{ message }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        AI TrustCheck &mdash; Educational Responsible AI Awareness Tool. AI analysis highlights potential issues for human review and is never proof of truth.
+      </footer>
+    </div>
+  </div>
+  {% else %}
+  <main id="main-content" class="auth-shell" tabindex="-1">
+    <div class="auth-container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div aria-live="polite">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}" role="alert">
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block auth_content %}{% endblock %}
+    </div>
+  </main>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
